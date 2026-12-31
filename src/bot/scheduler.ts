@@ -27,28 +27,36 @@ export async function tick(deps: Deps, api: Api): Promise<void> {
     repos.sent.mark(key);
   };
 
+  /** Eslatmalar ham 1 daqiqadan keyin o'chadi: ma'lumot /qarzlar va /doimiy ro'yxatlarida qoladi. */
+  const vanishLater = (...messages: { message_id: number }[]) =>
+    deps.cleaner.schedule(api, owner, messages.map((m) => m.message_id), "view");
+
   await deps.rates.refresh(date);
   await once(`backup:${date}`, () => backupDatabase(deps.db, deps.config.DATA_DIR, date));
   if (now < MORNING) return;
 
   for (const { debt, daysLeft } of debtsToRemind(repos.debts.open(), date)) {
-    await once(`debt:${debt.id}:${date}`, () =>
-      api.sendMessage(owner, `${dueLabel(daysLeft, debt.due!)}\n\n${debtText(debt)}`, { parse_mode: HTML, reply_markup: debtKeyboard(debt) }),
-    );
+    await once(`debt:${debt.id}:${date}`, async () => {
+      vanishLater(
+        await api.sendMessage(owner, `${dueLabel(daysLeft, debt.due!)}\n\n${debtText(debt)}`, { parse_mode: HTML, reply_markup: debtKeyboard(debt) }),
+      );
+    });
   }
 
   for (const item of recurringDue(repos.recurring.all(), date)) {
-    await once(`rec:${item.id}:${periodKey(date)}`, () =>
-      api.sendMessage(owner, recurringText(item), { parse_mode: HTML, reply_markup: recurringKeyboard(item, periodKey(date)) }),
-    );
+    await once(`rec:${item.id}:${periodKey(date)}`, async () => {
+      vanishLater(
+        await api.sendMessage(owner, recurringText(item), { parse_mode: HTML, reply_markup: recurringKeyboard(item, periodKey(date)) }),
+      );
+    });
   }
 
   if (parts(date).day === 1) {
     await once(`month:${periodKey(date)}`, async () => {
       const report = makeReport(deps, "month", -1);
       if (!report.expense && !report.income) return;
-      await api.sendPhoto(owner, new InputFile(reportChart(report, deps.config.CHART_THEME), "oylik.png"));
-      await api.sendMessage(owner, reportText(report), { parse_mode: HTML });
+      const photo = await api.sendPhoto(owner, new InputFile(reportChart(report, deps.config.CHART_THEME), "oylik.png"));
+      vanishLater(photo, await api.sendMessage(owner, reportText(report), { parse_mode: HTML }));
     });
   }
 
@@ -56,7 +64,7 @@ export async function tick(deps: Deps, api: Api): Promise<void> {
     await once(`evening:${date}`, async () => {
       const { from, to } = periodOf("day", date);
       if (repos.transactions.list(from, to).length) return;
-      await api.sendMessage(owner, "📝 Bugun hech narsa yozmadingiz. Chiqim bo'ldimi?");
+      vanishLater(await api.sendMessage(owner, "📝 Bugun hech narsa yozmadingiz. Chiqim bo'ldimi?"));
     });
   }
 }

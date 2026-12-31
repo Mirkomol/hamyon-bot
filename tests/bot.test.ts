@@ -149,9 +149,17 @@ describe("bot", () => {
     });
     if (!zone) return;
     app.deps.config.TZ_NAME = zone;
-    await tick(app.deps, app.bot.api);
-    await tick(app.deps, app.bot.api);
-    expect(calls.filter((c) => String(c.payload.text).includes("qarz muddati"))).toHaveLength(1);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await tick(app.deps, app.bot.api);
+      await tick(app.deps, app.bot.api);
+      const reminders = calls.filter((c) => String(c.payload.text).includes("qarz muddati"));
+      expect(reminders).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(calls.some((c) => c.method === "deleteMessage")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("amal xabarlari 5 soniyadan keyin o'chadi, yozuv esa qoladi", async () => {
