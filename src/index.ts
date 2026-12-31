@@ -1,8 +1,16 @@
 import { createApp } from "./app.js";
 import { startScheduler } from "./bot/scheduler.js";
 import { loadConfig } from "./config.js";
+import { redact } from "./redact.js";
 
-const { deps, bot } = createApp(loadConfig());
+const config = loadConfig();
+const { deps, bot } = createApp(config);
+
+// Ushlanmagan xatolarda to'liq obyekt chop etilmaydi: tarmoq xatosi ichida token bo'lgan URL bor.
+process.on("uncaughtException", (error) => {
+  console.error("Kutilmagan xato:", redact(error.message, config.BOT_TOKEN));
+  process.exit(1);
+});
 
 await bot.api.setMyCommands([
   { command: "hisobot", description: "Kunlik, oylik, yillik hisobot" },
