@@ -13,6 +13,7 @@ let dir: string;
 let app: ReturnType<typeof createApp>;
 let calls: { method: string; payload: any }[];
 let updateId = 0;
+let sentId = 100;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "hamyon-"));
@@ -21,7 +22,7 @@ beforeEach(() => {
   // Telegram'ga hech narsa yuborilmaydi: barcha so'rovlar shu yerda ushlab qolinadi.
   app.bot.api.config.use(async (_prev, method, payload) => {
     calls.push({ method, payload });
-    return { ok: true, result: { message_id: 1, date: 0, chat: { id: OWNER, type: "private" } } } as any;
+    return { ok: true, result: { message_id: ++sentId, date: 0, chat: { id: OWNER, type: "private" } } } as any;
   });
   app.bot.botInfo = { id: 1, is_bot: true, first_name: "Hamyon", username: "hamyon_test_bot" } as any;
   // Testda tarmoqqa chiqmaslik uchun kursni oldindan yozib qo'yamiz.
@@ -187,6 +188,22 @@ describe("bot", () => {
       expect(deleted()).toBe(1); // faqat foydalanuvchi buyrug'i
       await vi.advanceTimersByTimeAsync(2_000);
       expect(deleted()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("menyu xabari o'chmaydi, yangisi kelsa eskisi almashadi", async () => {
+    vi.useFakeTimers();
+    try {
+      await send(message("/start"));
+      const home = app.deps.repos.settings.get("home_message_id");
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      const deleted = () => calls.filter((c) => c.method === "deleteMessage").map((c) => String(c.payload.message_id));
+      expect(deleted()).not.toContain(home);
+      await send(message("/start"));
+      expect(deleted()).toContain(home);
+      expect(app.deps.repos.settings.get("home_message_id")).not.toBe(home);
     } finally {
       vi.useRealTimers();
     }

@@ -1,5 +1,6 @@
 import { createApp } from "./app.js";
 import { startScheduler } from "./bot/scheduler.js";
+import { ensureHome } from "./bot/home.js";
 import { loadConfig } from "./config.js";
 import { redact } from "./redact.js";
 
@@ -29,6 +30,9 @@ await bot.api.setMyShortDescription("Shaxsiy pul nazoratchisi: chiqim, kirim, qa
 await bot.api.setMyDescription(
   "💰 Hamyon — shaxsiy pul nazoratchingiz.\n\n✍️ Yozing: nonga 15 ming\n🎙 Gapiring yoki 🧾 chek rasmini tashlang\n📊 Grafikli hisobot oling\n💳 Qarzlarni unutmang",
 );
+
+// Egasi hali botga yozmagan bo'lsa xato beradi: bunda /start bosilganda yuboriladi.
+await ensureHome(deps, bot.api).catch(() => console.warn("Menyu xabari yuborilmadi, /start yozing."));
 
 const stopScheduler = startScheduler(deps, bot.api);
 

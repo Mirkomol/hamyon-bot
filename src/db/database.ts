@@ -61,6 +61,7 @@ const MIGRATIONS: readonly string[] = [
   CREATE TABLE sent (key TEXT PRIMARY KEY);
   CREATE TABLE rates (date TEXT PRIMARY KEY, usd REAL NOT NULL);
   `,
+  `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
 ];
 
 export function openDatabase(path: string): Db {

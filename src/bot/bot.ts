@@ -3,7 +3,8 @@ import { vanish, type Deps } from "./deps.js";
 import { registerInput } from "./handlers/input.js";
 import { registerLists } from "./handlers/lists.js";
 import { registerReports } from "./handlers/reports.js";
-import { HELP, mainKeyboard, MENU } from "./views.js";
+import { sendHome } from "./home.js";
+import { HELP, MENU } from "./views.js";
 
 export function createBot(deps: Deps): Bot<Context> {
   const bot = new Bot(deps.config.BOT_TOKEN);
@@ -21,10 +22,14 @@ export function createBot(deps: Deps): Bot<Context> {
 
   const help = async (ctx: Context) => {
     vanish(deps, ctx, "brief", ctx.msg?.message_id);
-    const sent = await ctx.reply(HELP, { parse_mode: "HTML", reply_markup: mainKeyboard });
+    const sent = await ctx.reply(HELP, { parse_mode: "HTML" });
     vanish(deps, ctx, "view", sent.message_id);
   };
-  bot.command(["start", "help"], help);
+  bot.command("help", help);
+  bot.command("start", async (ctx) => {
+    vanish(deps, ctx, "brief", ctx.msg.message_id);
+    await sendHome(deps, ctx.api);
+  });
   bot.hears(MENU.help, help);
 
   // Qisman to'lov javobi kutilayotgan qarz (bitta foydalanuvchi uchun xotirada yetarli).

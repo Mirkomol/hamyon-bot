@@ -1,7 +1,7 @@
 import type { Db } from "../db/database.js";
 import { DebtRepository } from "./debts.js";
 import { BudgetRepository, GoalRepository, RecurringRepository } from "./planning.js";
-import { KeywordRepository, PendingRepository, RateRepository, SentRepository } from "./system.js";
+import { KeywordRepository, PendingRepository, RateRepository, SentRepository, SettingRepository } from "./system.js";
 import { TransactionRepository } from "./transactions.js";
 
 export function createRepositories(db: Db) {
@@ -15,6 +15,7 @@ export function createRepositories(db: Db) {
     pending: new PendingRepository(db),
     sent: new SentRepository(db),
     rates: new RateRepository(db),
+    settings: new SettingRepository(db),
   };
 }
 
