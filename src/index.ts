@@ -24,6 +24,12 @@ await bot.api.setMyCommands([
   { command: "help", description: "Yordam" },
 ]);
 
+// Bot profilidagi matnlar: chat ochilganda va ulashilganda ko'rinadi.
+await bot.api.setMyShortDescription("Shaxsiy pul nazoratchisi: chiqim, kirim, qarz va hisobotlar.");
+await bot.api.setMyDescription(
+  "💰 Hamyon — shaxsiy pul nazoratchingiz.\n\n✍️ Yozing: nonga 15 ming\n🎙 Gapiring yoki 🧾 chek rasmini tashlang\n📊 Grafikli hisobot oling\n💳 Qarzlarni unutmang",
+);
+
 const stopScheduler = startScheduler(deps, bot.api);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

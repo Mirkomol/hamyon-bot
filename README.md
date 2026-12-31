@@ -32,17 +32,10 @@ cd hamyon-bot && cp .env.example .env && nano .env
 
 `BOT_TOKEN` ni yozing, `OWNER_ID` ni hozircha bo'sh qoldiring.
 
-4. Ishga tushiring (birinchi yig'ish bir necha daqiqa oladi):
+4. Sozlash skriptini ishga tushiring. U tokenni va ID'ingizni so'raydi (yuqoridagi `nano` qadami shart emas):
 
 ```bash
-docker compose up -d --build
-```
-
-5. Botga `/start` yozing: u sizning ID'ingizni aytadi. Uni `.env` dagi `OWNER_ID` ga yozing va
-   qayta ishga tushiring:
-
-```bash
-docker compose up -d
+docker compose build && ./setup.sh
 ```
 
 ### Yangilash
