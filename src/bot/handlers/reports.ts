@@ -68,13 +68,20 @@ export function registerReports(bot: Composer<Context>, deps: Deps): void {
   const exportExcel = async (ctx: Context) => {
     vanish(deps, ctx, "brief", ctx.msg?.message_id);
     const workbook = await buildWorkbook(deps.repos.transactions.list("0000-01-01", "9999-12-31"), deps.repos.debts.all());
-    await ctx.replyWithDocument(new InputFile(workbook, `hamyon-${today(deps)}.xlsx`));
+    const sent = await ctx.replyWithDocument(new InputFile(workbook, `hamyon-${today(deps)}.xlsx`), {
+      caption: "1 daqiqadan keyin o'chadi — kerak bo'lsa saqlab oling.",
+    });
+    vanish(deps, ctx, "view", sent.message_id);
   };
   bot.command("eksport", exportExcel);
   bot.hears(MENU.export, exportExcel);
 
   bot.command("backup", async (ctx) => {
+    vanish(deps, ctx, "brief", ctx.msg.message_id);
     const file = await backupDatabase(deps.db, deps.config.DATA_DIR, today(deps));
-    await ctx.replyWithDocument(new InputFile(file), { caption: "Bazaning to'liq nusxasi. Ehtiyot saqlang." });
+    const sent = await ctx.replyWithDocument(new InputFile(file), {
+      caption: "Bazaning to'liq nusxasi. 1 daqiqadan keyin o'chadi — faylni saqlab oling.",
+    });
+    vanish(deps, ctx, "view", sent.message_id);
   });
 }

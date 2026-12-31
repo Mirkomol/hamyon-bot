@@ -1,5 +1,5 @@
 import { Bot, type Context } from "grammy";
-import type { Deps } from "./deps.js";
+import { vanish, type Deps } from "./deps.js";
 import { registerInput } from "./handlers/input.js";
 import { registerLists } from "./handlers/lists.js";
 import { registerReports } from "./handlers/reports.js";
@@ -19,7 +19,11 @@ export function createBot(deps: Deps): Bot<Context> {
     if (ctx.from?.id === owner) await next();
   });
 
-  const help = (ctx: Context) => ctx.reply(HELP, { parse_mode: "HTML", reply_markup: mainKeyboard });
+  const help = async (ctx: Context) => {
+    vanish(deps, ctx, "brief", ctx.msg?.message_id);
+    const sent = await ctx.reply(HELP, { parse_mode: "HTML", reply_markup: mainKeyboard });
+    vanish(deps, ctx, "view", sent.message_id);
+  };
   bot.command(["start", "help"], help);
   bot.hears(MENU.help, help);
 
@@ -32,7 +36,8 @@ export function createBot(deps: Deps): Bot<Context> {
   bot.catch(async ({ error, ctx }) => {
     // To'liq ctx logga yozilmaydi: unda token va shaxsiy ma'lumot bor.
     console.error(`Update ${ctx.update.update_id} xatosi:`, error instanceof Error ? error.message : error);
-    await ctx.reply("⚠️ Xatolik yuz berdi. Qaytadan urinib ko'ring.").catch(() => {});
+    const sent = await ctx.reply("⚠️ Xatolik yuz berdi. Qaytadan urinib ko'ring.").catch(() => undefined);
+    vanish(deps, ctx, "notice", sent?.message_id);
   });
 
   return bot;

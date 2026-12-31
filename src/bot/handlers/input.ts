@@ -73,13 +73,15 @@ export function registerInput(bot: Composer<Context>, deps: Deps, awaiting: { de
     for (const intent of intents) await show(ctx, ledger.apply(intent, source, today(deps)));
   }
 
-  /** Tasdiq so'rovi javob berilguncha chatda turadi. */
+  /** Tasdiq so'rovi: javob berilgach darrov o'chadi. */
   async function confirm(ctx: Context, header: string, intents: Intent[], source: TxSource): Promise<void> {
     const id = repos.pending.put({ intents, source, messageId: ctx.msg?.message_id } satisfies Pending);
-    await ctx.reply(`${header}\n\n${intents.map(intentPreview).join("\n")}`, {
+    const sent = await ctx.reply(`${header}\n\n${intents.map(intentPreview).join("\n")}`, {
       parse_mode: HTML,
       reply_markup: new InlineKeyboard().text("✅ Saqlash", `ok:${id}`).text("❌ Bekor", `no:${id}`),
     });
+    // 1 daqiqada javob berilmasa, so'rov ham, yuborilgan ovoz yoki rasm ham o'chadi (saqlanmaydi).
+    vanish(deps, ctx, "view", sent.message_id, ctx.msg?.message_id);
   }
 
   /** "o'chir" deb yozilsa yoki aytilsa, oxirgi yozuv o'chiriladi. */

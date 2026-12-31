@@ -1,6 +1,6 @@
 import type { Api } from "grammy";
 
-/** brief — bajarilgan amal, notice — xato yoki ogohlantirish, view — o'qiladigan ro'yxat va hisobot. */
+/** brief — bajarilgan amal, notice — xato yoki ogohlantirish, view — qolgan javoblar: ro'yxat, hisobot, fayl, yordam (1 daqiqa). */
 export type Lifetime = "brief" | "notice" | "view";
 
 /**
@@ -13,7 +13,7 @@ export class Cleaner {
 
   /** `briefSeconds` = 0 bo'lsa hech narsa o'chirilmaydi. */
   constructor(briefSeconds: number) {
-    this.seconds = { brief: briefSeconds, notice: briefSeconds * 3, view: briefSeconds * 24 };
+    this.seconds = { brief: briefSeconds, notice: briefSeconds * 3, view: briefSeconds * 12 };
   }
 
   /** Qayta chaqirilsa, shu xabarning muddati yangidan boshlanadi. */

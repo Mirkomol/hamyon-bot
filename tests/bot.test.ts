@@ -170,6 +170,20 @@ describe("bot", () => {
     }
   });
 
+  it("hisobot va yordam 1 daqiqadan keyin o'chadi", async () => {
+    vi.useFakeTimers();
+    try {
+      const deleted = () => calls.filter((c) => c.method === "deleteMessage").length;
+      await send(message("/help"));
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(deleted()).toBe(1); // faqat foydalanuvchi buyrug'i
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(deleted()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("o'chir so'zi oxirgi yozuvni o'chiradi", async () => {
     await send(message("nonga 15 ming"));
     await send(message("taksiga 20 ming"));
