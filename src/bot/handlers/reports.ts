@@ -22,7 +22,7 @@ export async function sendReport(deps: Deps, ctx: Context, kind: PeriodKind, off
     return;
   }
   await ctx.replyWithChatAction("upload_photo");
-  const photo = await ctx.replyWithPhoto(new InputFile(reportChart(report), "hisobot.png"));
+  const photo = await ctx.replyWithPhoto(new InputFile(reportChart(report, deps.config.CHART_THEME), "hisobot.png"));
   const text = await ctx.reply(reportText(report), markup);
   vanish(deps, ctx, "view", photo.message_id, text.message_id);
 }
@@ -51,7 +51,7 @@ export function registerReports(bot: Composer<Context>, deps: Deps): void {
       vanish(deps, ctx, "notice", hint.message_id);
       return;
     }
-    const chart = await ctx.replyWithPhoto(new InputFile(budgetChart(statuses, report.period.title), "byudjet.png"));
+    const chart = await ctx.replyWithPhoto(new InputFile(budgetChart(statuses, report.period.title, deps.config.CHART_THEME), "byudjet.png"));
     const keyboard = new InlineKeyboard();
     for (const s of statuses) keyboard.text(`🗑 ${categoryById(s.category).name}`, `bdel:${s.category}`).row();
     const list = await ctx.reply(budgetText(statuses), { parse_mode: "HTML", reply_markup: keyboard });

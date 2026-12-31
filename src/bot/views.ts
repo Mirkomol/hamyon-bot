@@ -56,11 +56,13 @@ Chat to'lib ketmasligi uchun xabarlar o'zi o'chadi. Yozuvlar o'chmaydi.
 
 /hisobot /qarzlar /byudjet /doimiy /jamgarma /oxirgi /eksport /backup`;
 
+const signed = (type: "expense" | "income", amount: number, currency: Transaction["currency"]) =>
+  `${type === "expense" ? "−" : "+"}${formatMoney(amount, currency)}`;
+
 export function txText(tx: Transaction): string {
   const category = categoryById(tx.category);
-  const label = tx.type === "expense" ? "Chiqim" : "Kirim";
-  const note = tx.note ? `\n📝 ${escapeHtml(tx.note)}` : "";
-  return `✅ ${label} yozildi\n<b>${formatMoney(tx.amount, tx.currency)}</b> · ${category.emoji} ${category.name}\n📅 ${formatDate(tx.date)}${note}`;
+  const note = tx.note ? ` · ${escapeHtml(tx.note)}` : "";
+  return `<b>${signed(tx.type, tx.amount, tx.currency)}</b>\n${category.emoji} ${category.name}${note}\n<i>${formatDate(tx.date)}</i>`;
 }
 
 export function txKeyboard(tx: Transaction): InlineKeyboard {
@@ -142,38 +144,39 @@ export function budgetText(statuses: BudgetStatus[]): string {
   return statuses
     .map((s) => {
       const c = categoryById(s.category);
-      return `${c.emoji} <b>${c.name}</b>\n${progressBar(s.ratio)} ${formatMoney(s.spent, "UZS")} / ${formatMoney(s.limit, "UZS")}`;
+      return `<blockquote>${c.emoji} <b>${c.name}</b>\n${progressBar(s.ratio)} ${Math.round(s.ratio * 100)}%\n${formatMoney(s.spent, "UZS")} / ${formatMoney(s.limit, "UZS")}</blockquote>`;
     })
-    .join("\n\n");
+    .join("\n");
 }
 
 export function reportText(report: Report): string {
   const lines = [
-    `📊 <b>${report.period.title}</b>`,
-    `➖ Chiqim: <b>${formatMoney(report.expense, "UZS")}</b>`,
-    `➕ Kirim: <b>${formatMoney(report.income, "UZS")}</b>`,
-    `💼 Farq: <b>${formatMoney(report.income - report.expense, "UZS")}</b>`,
+    `<b>${report.period.title.charAt(0).toUpperCase() + report.period.title.slice(1)}</b>`,
+    `<blockquote>🟢 Kirim: <b>${formatMoney(report.income, "UZS")}</b>`,
+    `🔴 Chiqim: <b>${formatMoney(report.expense, "UZS")}</b>`,
+    `⚪️ Farq: <b>${formatMoney(report.income - report.expense, "UZS")}</b></blockquote>`,
   ];
   if (report.categories.length) {
-    lines.push("");
-    for (const item of report.categories) {
+    const rows = report.categories.map((item) => {
       const c = categoryById(item.id);
-      lines.push(`${c.emoji} ${c.name}: ${formatMoney(item.amount, "UZS")} (${Math.round(item.share * 100)}%)`);
-    }
+      return `${c.emoji} ${c.name} — ${formatMoney(item.amount, "UZS")} · ${Math.round(item.share * 100)}%`;
+    });
+    lines.push(`<blockquote expandable>${rows.join("\n")}</blockquote>`);
   }
-  if (report.usdSkipped) lines.push("\n⚠️ Dollar kursi olinmagan, dollarli yozuvlar hisobga kirmadi.");
-  else if (report.usdRate) lines.push(`\n<i>Kurs: $1 = ${formatMoney(Math.round(report.usdRate), "UZS")}</i>`);
+  if (report.usdSkipped) lines.push("⚠️ Dollar kursi olinmagan, dollarli yozuvlar hisobga kirmadi.");
+  else if (report.usdRate) lines.push(`<i>$1 = ${formatMoney(Math.round(report.usdRate), "UZS")}</i>`);
   return lines.join("\n");
 }
 
 export function reportKeyboard(kind: PeriodKind, offset: number): InlineKeyboard {
+  const tab = (value: PeriodKind, label: string) => (value === kind ? `● ${label}` : label);
   const keyboard = new InlineKeyboard()
-    .text("Kun", "rep:day:0")
-    .text("Oy", "rep:month:0")
-    .text("Yil", "rep:year:0")
+    .text(tab("day", "Kun"), "rep:day:0")
+    .text(tab("month", "Oy"), "rep:month:0")
+    .text(tab("year", "Yil"), "rep:year:0")
     .row()
-    .text("◀️ Oldingi", `rep:${kind}:${offset - 1}`);
-  if (offset < 0) keyboard.text("Keyingi ▶️", `rep:${kind}:${offset + 1}`);
+    .text("‹ Oldingi", `rep:${kind}:${offset - 1}`);
+  if (offset < 0) keyboard.text("Keyingi ›", `rep:${kind}:${offset + 1}`);
   return keyboard;
 }
 

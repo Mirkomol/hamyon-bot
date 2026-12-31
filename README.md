@@ -9,7 +9,7 @@ qurilmaning o'zida o'qiladi, tashqi AI xizmati ishlatilmaydi.
 - **Matn:** `nonga 15 ming`, `kecha taksiga 5$`, `maosh 8 mln tushdi`
 - **Ovoz:** Telegram'ning ochiq [TinyASR](https://github.com/dkaraush/tinyasr) o'zbek modeli
 - **Chek:** QR-kod (ofd.soliq.uz), bo'lmasa Tesseract OCR
-- **Hisobot:** kunlik, oylik, yillik; doira va ustunli grafiklar
+- **Hisobot:** kunlik, oylik, yillik; iOS uslubidagi kartochkali grafiklar (`CHART_THEME=dark` yoki `light`)
 - **Toza chat:** amal xabarlari 5 soniyada, qolgan javoblar 1 daqiqada o'chadi (`AUTO_DELETE_SECONDS`); `o'chir` oxirgi yozuvni o'chiradi
 - **Qarzlar:** muddat, qisman to'lov, eslatma
 - **Reja:** oylik limitlar, doimiy to'lovlar, jamg'arma maqsadlari

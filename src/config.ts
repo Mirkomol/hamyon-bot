@@ -13,6 +13,7 @@ const schema = z.object({
   ASR_BIN: z.string().default("hamyon-asr"),
   /** Bajarilgan amal xabarlari necha soniyadan keyin o'chadi; 0 — o'chmaydi. */
   AUTO_DELETE_SECONDS: z.coerce.number().int().min(0).max(3600).default(5),
+  CHART_THEME: z.enum(["dark", "light"]).default("dark"),
   ASR_LANG: z.string().default("uz-Latn"),
 });
 

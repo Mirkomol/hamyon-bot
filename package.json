@@ -16,10 +16,9 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.3",
     "@resvg/resvg-js": "^2.6.2",
     "better-sqlite3": "^13.2.0",
-    "dejavu-fonts-ttf": "^2.37.3",
-    "echarts": "^6.1.0",
     "grammy": "^1.48.1",
     "write-excel-file": "^4.1.24",
     "zod": "^4.6.7",

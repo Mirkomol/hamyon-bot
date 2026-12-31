@@ -47,7 +47,7 @@ export async function tick(deps: Deps, api: Api): Promise<void> {
     await once(`month:${periodKey(date)}`, async () => {
       const report = makeReport(deps, "month", -1);
       if (!report.expense && !report.income) return;
-      await api.sendPhoto(owner, new InputFile(reportChart(report), "oylik.png"));
+      await api.sendPhoto(owner, new InputFile(reportChart(report, deps.config.CHART_THEME), "oylik.png"));
       await api.sendMessage(owner, reportText(report), { parse_mode: HTML });
     });
   }
