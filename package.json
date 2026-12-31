@@ -1,0 +1,35 @@
+{
+  "name": "hamyon-bot",
+  "version": "1.0.0",
+  "description": "Raspberry Pi'da ishlaydigan shaxsiy pul menejmenti Telegram boti",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "dev": "node --env-file-if-exists=.env --import tsx --watch src/index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "better-sqlite3": "^13.2.0",
+    "dejavu-fonts-ttf": "^2.37.3",
+    "echarts": "^6.1.0",
+    "grammy": "^1.48.1",
+    "write-excel-file": "^4.1.24",
+    "zod": "^4.6.7",
+    "zxing-wasm": "^3.1.9"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

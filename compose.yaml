@@ -1,0 +1,18 @@
+services:
+  bot:
+    build: .
+    image: hamyon-bot
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - data:/app/data
+    # Bot faqat o'zi Telegram'ga ulanadi: hech qanday port ochilmaydi.
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  data:
