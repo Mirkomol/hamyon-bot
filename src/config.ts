@@ -11,6 +11,8 @@ const schema = z.object({
   DATA_DIR: z.string().default("./data"),
   MODELS_DIR: z.string().default("./models"),
   ASR_BIN: z.string().default("hamyon-asr"),
+  /** Bajarilgan amal xabarlari necha soniyadan keyin o'chadi; 0 — o'chmaydi. */
+  AUTO_DELETE_SECONDS: z.coerce.number().int().min(0).max(3600).default(5),
   ASR_LANG: z.string().default("uz-Latn"),
 });
 

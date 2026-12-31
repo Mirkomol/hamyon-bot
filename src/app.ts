@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { createBot } from "./bot/bot.js";
+import { Cleaner } from "./bot/cleaner.js";
 import type { Deps } from "./bot/deps.js";
 import type { Config } from "./config.js";
 import { openDatabase } from "./db/database.js";
@@ -22,6 +23,7 @@ export function createApp(config: Config) {
     ledger: new Ledger(repos, () => rates.current()),
     speech: new SpeechService({ bin: config.ASR_BIN, modelsDir: config.MODELS_DIR, lang: config.ASR_LANG }),
     receipts: new ReceiptService(),
+    cleaner: new Cleaner(config.AUTO_DELETE_SECONDS),
   };
   return { deps, bot: createBot(deps) };
 }

@@ -10,6 +10,7 @@ qurilmaning o'zida o'qiladi, tashqi AI xizmati ishlatilmaydi.
 - **Ovoz:** Telegram'ning ochiq [TinyASR](https://github.com/dkaraush/tinyasr) o'zbek modeli
 - **Chek:** QR-kod (ofd.soliq.uz), bo'lmasa Tesseract OCR
 - **Hisobot:** kunlik, oylik, yillik; doira va ustunli grafiklar
+- **Toza chat:** amal xabarlari 5 soniyadan keyin o'chadi (`AUTO_DELETE_SECONDS`); `o'chir` oxirgi yozuvni o'chiradi
 - **Qarzlar:** muddat, qisman to'lov, eslatma
 - **Reja:** oylik limitlar, doimiy to'lovlar, jamg'arma maqsadlari
 - **Ma'lumot:** so'm va dollar (Markaziy bank kursi), Excel eksport, kunlik backup

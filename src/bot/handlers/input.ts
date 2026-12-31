@@ -8,7 +8,7 @@ import { parseMessage, type Intent } from "../../parser/parse.js";
 import type { TxSource } from "../../repositories/transactions.js";
 import type { Outcome } from "../../services/ledger.js";
 import { budgetStatus, budgetWarning } from "../../services/reports.js";
-import { today, type Deps } from "../deps.js";
+import { today, vanish, type Deps } from "../deps.js";
 import { debtKeyboard, debtText, escapeHtml, goalText, intentPreview, recurringText, txKeyboard, txText } from "../views.js";
 import { makeReport } from "./reports.js";
 
@@ -18,6 +18,8 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 interface Pending {
   intents: Intent[];
   source: TxSource;
+  /** Foydalanuvchining ovozli xabari yoki rasmi — tasdiqlangach o'chiriladi. */
+  messageId?: number;
 }
 
 async function download(ctx: Context, token: string): Promise<Buffer> {
@@ -32,33 +34,38 @@ export function registerInput(bot: Composer<Context>, deps: Deps, awaiting: { de
   const { repos, ledger, config } = deps;
   const context = () => ({ today: today(deps), learned: repos.keywords.all() });
 
+  const say = async (ctx: Context, lifetime: "brief" | "notice", text: string, extra?: Parameters<Context["reply"]>[1]) => {
+    const sent = await ctx.reply(text, { parse_mode: HTML, ...extra });
+    vanish(deps, ctx, lifetime, sent.message_id);
+  };
+
   async function show(ctx: Context, outcome: Outcome): Promise<void> {
     switch (outcome.kind) {
       case "tx": {
-        await ctx.reply(txText(outcome.record), { parse_mode: HTML, reply_markup: txKeyboard(outcome.record) });
+        await say(ctx, "brief", txText(outcome.record), { reply_markup: txKeyboard(outcome.record) });
         if (outcome.record.type !== "expense") return;
         const budgets = repos.budgets.all().filter((b) => b.category === outcome.record.category);
         const [status] = budgetStatus(budgets, makeReport(deps, "month"));
         const warning = status && budgetWarning(status);
-        if (warning) await ctx.reply(warning);
+        if (warning) await say(ctx, "notice", warning);
         return;
       }
       case "debt":
-        await ctx.reply(`✅ Saqlandi\n${debtText(outcome.record)}`, { parse_mode: HTML, reply_markup: debtKeyboard(outcome.record) });
+        await say(ctx, "brief", `✅ Saqlandi\n${debtText(outcome.record)}`, { reply_markup: debtKeyboard(outcome.record) });
         return;
       case "budget": {
         const c = categoryById(outcome.record.category);
-        await ctx.reply(`🎯 ${c.emoji} ${c.name}: oyiga ${formatMoney(outcome.record.amount, "UZS")} limit qo'yildi`);
+        await say(ctx, "brief", `🎯 ${c.emoji} ${c.name}: oyiga ${formatMoney(outcome.record.amount, "UZS")} limit qo'yildi`);
         return;
       }
       case "recurring":
-        await ctx.reply(`✅ Saqlandi\n${recurringText(outcome.record)}`, { parse_mode: HTML });
+        await say(ctx, "brief", `✅ Saqlandi\n${recurringText(outcome.record)}`);
         return;
       case "goal":
-        await ctx.reply(goalText(outcome.record), { parse_mode: HTML });
+        await say(ctx, "brief", goalText(outcome.record));
         return;
       case "problem":
-        await ctx.reply(outcome.message);
+        await say(ctx, "notice", escapeHtml(outcome.message));
     }
   }
 
@@ -66,31 +73,49 @@ export function registerInput(bot: Composer<Context>, deps: Deps, awaiting: { de
     for (const intent of intents) await show(ctx, ledger.apply(intent, source, today(deps)));
   }
 
+  /** Tasdiq so'rovi javob berilguncha chatda turadi. */
   async function confirm(ctx: Context, header: string, intents: Intent[], source: TxSource): Promise<void> {
-    const id = repos.pending.put({ intents, source } satisfies Pending);
+    const id = repos.pending.put({ intents, source, messageId: ctx.msg?.message_id } satisfies Pending);
     await ctx.reply(`${header}\n\n${intents.map(intentPreview).join("\n")}`, {
       parse_mode: HTML,
       reply_markup: new InlineKeyboard().text("✅ Saqlash", `ok:${id}`).text("❌ Bekor", `no:${id}`),
     });
   }
 
+  /** "o'chir" deb yozilsa yoki aytilsa, oxirgi yozuv o'chiriladi. */
+  async function undo(ctx: Context, text: string): Promise<boolean> {
+    if (!/^(oxirgi\w* )?(yozuvni )?(o'chir\w*|bekor qil\w*)[.!]?$/.test(normalize(text))) return false;
+    const [last] = repos.transactions.latest(1);
+    vanish(deps, ctx, "brief", ctx.msg?.message_id);
+    if (!last) {
+      await say(ctx, "notice", "O'chiradigan yozuv yo'q.");
+      return true;
+    }
+    repos.transactions.remove(last.id);
+    await say(ctx, "notice", `🗑 O'chirildi: ${formatMoney(last.amount, last.currency)} ${escapeHtml(last.note)}`);
+    return true;
+  }
+
   bot.callbackQuery(/^ok:(\d+)$/, async (ctx) => {
     const pending = repos.pending.take<Pending>(Number(ctx.match[1]));
     await ctx.answerCallbackQuery(pending ? undefined : "Bu so'rov eskirgan");
     await ctx.editMessageReplyMarkup();
+    vanish(deps, ctx, "brief", ctx.callbackQuery.message?.message_id, pending?.messageId);
     if (pending) await apply(ctx, pending.intents, pending.source);
   });
 
   bot.callbackQuery(/^no:(\d+)$/, async (ctx) => {
-    repos.pending.take(Number(ctx.match[1]));
+    const pending = repos.pending.take<Pending>(Number(ctx.match[1]));
     await ctx.answerCallbackQuery("Bekor qilindi");
     await ctx.editMessageText("❌ Bekor qilindi");
+    vanish(deps, ctx, "brief", ctx.callbackQuery.message?.message_id, pending?.messageId);
   });
 
   bot.on("message:text", async (ctx) => {
     const text = ctx.msg.text;
     if (text.startsWith("/")) {
-      await ctx.reply("Bunday buyruq yo'q. /help");
+      vanish(deps, ctx, "brief", ctx.msg.message_id);
+      await say(ctx, "notice", "Bunday buyruq yo'q. /help");
       return;
     }
     const debtId = awaiting.debtId;
@@ -101,36 +126,46 @@ export function registerInput(bot: Composer<Context>, deps: Deps, awaiting: { de
       if (debt && amount) {
         repos.debts.pay(debtId, toMinor(amount.value, debt.currency), today(deps));
         const updated = repos.debts.find(debtId)!;
-        await ctx.reply(updated.closed ? "✅ Qarz to'liq yopildi" : debtText(updated), { parse_mode: HTML });
+        vanish(deps, ctx, "brief", ctx.msg.message_id, ctx.msg.reply_to_message.message_id);
+        await say(ctx, "brief", updated.closed ? "✅ Qarz to'liq yopildi" : debtText(updated));
         return;
       }
     }
+    if (await undo(ctx, text)) return;
     const intents = parseMessage(text, context());
     if (!intents.length) {
-      await ctx.reply("Summani topa olmadim. Masalan: <code>nonga 15 ming</code>. Batafsil: /help", { parse_mode: HTML });
+      vanish(deps, ctx, "notice", ctx.msg.message_id);
+      await say(ctx, "notice", "Summani topa olmadim. Masalan: <code>nonga 15 ming</code>. Batafsil: /help");
       return;
     }
+    vanish(deps, ctx, "brief", ctx.msg.message_id);
     await apply(ctx, intents, "text");
   });
 
   bot.on("message:voice", async (ctx) => {
     await ctx.replyWithChatAction("typing");
     const text = await deps.speech.transcribe(await download(ctx, config.BOT_TOKEN));
+    if (await undo(ctx, text)) return;
     const heard = `🎙 <i>${escapeHtml(text || "…")}</i>`;
     const intents = parseMessage(text, context());
     if (!intents.length) {
-      await ctx.reply(`${heard}\n\nSummani tushunmadim. Qaytadan ayting yoki yozib yuboring.`, { parse_mode: HTML });
+      vanish(deps, ctx, "notice", ctx.msg.message_id);
+      // Nima eshitilganini o'qib ulgurish uchun uzoqroq turadi.
+      const sent = await ctx.reply(`${heard}\n\nSummani tushunmadim. Qaytadan ayting yoki yozib yuboring.`, { parse_mode: HTML });
+      vanish(deps, ctx, "view", sent.message_id);
       return;
     }
     await confirm(ctx, heard, intents, "voice");
   });
 
   const receipt = async (ctx: Context) => {
-    await ctx.reply("🧾 Chek o'qilyapti…");
+    const progress = await ctx.reply("🧾 Chek o'qilyapti…");
+    vanish(deps, ctx, "brief", progress.message_id);
     const result = await deps.receipts.read(await download(ctx, config.BOT_TOKEN));
     const caption = ctx.msg?.caption ?? "";
     if (!result) {
-      await ctx.reply("Chekdagi summani o'qiy olmadim. Rasmni yorug'roqda, tekis qilib oling yoki summani yozing.");
+      vanish(deps, ctx, "notice", ctx.msg?.message_id);
+      await say(ctx, "notice", "Chekdagi summani o'qiy olmadim. Rasmni yorug'roqda, tekis qilib oling yoki summani yozing.");
       return;
     }
     const note = caption || "Chek";

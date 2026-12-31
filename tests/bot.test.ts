@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Update } from "grammy/types";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { tick } from "../src/bot/scheduler.js";
 import { loadConfig } from "../src/config.js";
@@ -152,5 +152,28 @@ describe("bot", () => {
     await tick(app.deps, app.bot.api);
     await tick(app.deps, app.bot.api);
     expect(calls.filter((c) => String(c.payload.text).includes("qarz muddati"))).toHaveLength(1);
+  });
+
+  it("amal xabarlari 5 soniyadan keyin o'chadi, yozuv esa qoladi", async () => {
+    vi.useFakeTimers();
+    try {
+      await send(message("nonga 15 ming"));
+      const deleted = () => calls.filter((c) => c.method === "deleteMessage").map((c) => c.payload.message_id);
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect(deleted()).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(2_000);
+      // Foydalanuvchi xabari va botning javobi.
+      expect(deleted()).toHaveLength(2);
+      expect(app.deps.repos.transactions.latest(5)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("o'chir so'zi oxirgi yozuvni o'chiradi", async () => {
+    await send(message("nonga 15 ming"));
+    await send(message("taksiga 20 ming"));
+    await send(message("öchir"));
+    expect(app.deps.repos.transactions.latest(5).map((t) => t.amount)).toEqual([15_000]);
   });
 });

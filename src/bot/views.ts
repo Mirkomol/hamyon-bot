@@ -32,6 +32,11 @@ export const mainKeyboard = new Keyboard()
 export const HELP = `<b>Hamyon — pul nazoratchingiz</b>
 
 Yozing, ovozli xabar yuboring yoki chek rasmini tashlang.
+Chat to'lib ketmasligi uchun xabarlar o'zi o'chadi. Yozuvlar o'chmaydi.
+
+<b>Xatoni tuzatish</b>
+• <code>o'chir</code> — oxirgi yozuvni o'chiradi
+• «🧾 Oxirgilar» — istalganini o'chirish yoki kategoriyasini o'zgartirish
 
 <b>Chiqim va kirim</b>
 • nonga 15 ming

@@ -1,3 +1,5 @@
+import type { Context } from "grammy";
+import type { Cleaner, Lifetime } from "./cleaner.js";
 import type { Config } from "../config.js";
 import type { Db } from "../db/database.js";
 import { hourIn, todayIn } from "../domain/date.js";
@@ -15,7 +17,13 @@ export interface Deps {
   rates: RateService;
   speech: SpeechService;
   receipts: ReceiptService;
+  cleaner: Cleaner;
 }
 
 export const today = (deps: Deps): string => todayIn(deps.config.TZ_NAME);
+/** Joriy chatdagi xabarlarni keyinroq o'chirishga qo'yadi. */
+export function vanish(deps: Deps, ctx: Context, lifetime: Lifetime, ...messageIds: (number | undefined)[]): void {
+  if (ctx.chat) deps.cleaner.schedule(ctx.api, ctx.chat.id, messageIds, lifetime);
+}
+
 export const hour = (deps: Deps): number => hourIn(deps.config.TZ_NAME);
